@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -441,79 +442,200 @@ private fun Donut(slices: List<Pair<String, Double>>, modifier: Modifier = Modif
 }
 
 @Composable
-private fun CategoryBlock(rows: List<Pair<String, Double>>, compact: Boolean = false, income: Double = 0.0, expense: Double = rows.sumOf { it.second }) {
+private fun CategoryBlock(rows: List<Pair<String, Double>>, compact: Boolean = false, income: Double = 0.0, expense: Double = rows.sumOf { it.second }, maxRows: Int = if (compact) 2 else 4) {
     val total = rows.sumOf { it.second }
-    Card(shape = RoundedCornerShape(24.dp), border = BorderStroke(1.5.dp, Color(0xFF168FE0)), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
-        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0A3158), Color(0xFF061D39), Color(0xFF06152B)))).padding(if (compact) 7.dp else 15.dp)) {
+    val sorted = rows.sortedByDescending { it.second }
+    Card(shape = RoundedCornerShape(26.dp), border = BorderStroke(1.5.dp, Brush.verticalGradient(listOf(Color(0xFF2AA6F0), Color(0xFF1667B8), Color(0xFF2AA6F0)))), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
+        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0A3158), Color(0xFF061D39), Color(0xFF06152B)))).padding(if (compact) 9.dp else 15.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("▥", color = Color(0xFF28DFFF), fontSize = if (compact) 25.sp else 30.sp)
-                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                        Text("Harcama Dağılımı", fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 17.sp else 19.sp, color = Color(0xFFF2F8FF))
-                        Text("Bu ayki harcamalarının kategori dağılımı", color = Color(0xFFAECBEA), fontSize = 10.sp)
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFF123A62)).border(1.dp, Color(0xFF2C6FA6), CircleShape), contentAlignment = Alignment.Center) {
+                        BarsGlyph()
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text("Harcama Dağılımı", fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 18.sp else 21.sp, color = Color(0xFFF2F8FF), maxLines = 1)
+                        Text("Bu ayki harcamalarının kategori dağılımı", color = Color(0xFFD0E2F4), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Box(Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF173D65)).padding(horizontal = 10.dp, vertical = if (compact) 5.dp else 8.dp)) {
-                    Text("Bu Ay  ⌄", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFF15365C)).border(1.dp, Color(0xFF2B5E8E), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 9.dp)) {
+                    Text("Bu Ay  ⌄", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            Spacer(Modifier.height(if (compact) 5.dp else 15.dp))
+            Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
             if (rows.isEmpty() || total <= 0.0) {
-                Box(Modifier.fillMaxWidth().height(if (compact) 60.dp else 145.dp), contentAlignment = Alignment.Center) { Text("Bu dönemde henüz harcama yok.", color = Muted, fontSize = 11.sp) }
+                Box(Modifier.fillMaxWidth().height(if (compact) 60.dp else 145.dp), contentAlignment = Alignment.Center) { Text("Bu dönemde henüz harcama yok.", color = Muted, fontSize = 12.sp) }
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val donutSize = if (compact) 142.dp else 158.dp
+                    val donutSize = if (compact) 142.dp else 160.dp
                     Box(Modifier.size(donutSize), contentAlignment = Alignment.Center) {
                         Donut(rows, Modifier.fillMaxSize())
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("Toplam", color = Color(0xFFB6D0EE), fontSize = 10.sp)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Toplam", color = Color(0xFFD9E8F7), fontSize = 11.sp)
                             Text(money(total), color = Color.White, fontSize = if (money(total).length > 11) 13.sp else 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                            Text("🪙", fontSize = 17.sp)
+                            CoinStackGlyph(Modifier.size(24.dp), gold = true)
                         }
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp)) {
-                        rows.sortedByDescending { it.second }.take(if (compact) 2 else 4).forEach { (cat, value) ->
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF102F51)).padding(horizontal = 9.dp, vertical = if (compact) 7.dp else 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(10.dp).clip(CircleShape).background(catColor(cat)))
-                                Spacer(Modifier.width(7.dp))
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Text(if (cat.contains("alış", true) || cat.contains("market", true) || cat.contains("shopping", true)) "🛒" else "▤", fontSize = if (compact) 15.sp else 16.sp)
-                                        Text(cat, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                    Text(money(value), color = Color(0xFFB7D0EA), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        sorted.take(maxRows).forEach { (cat, value) ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                    .background(Brush.verticalGradient(listOf(Color(0xFF16395E), Color(0xFF0F2B4B))))
+                                    .border(1.dp, Color(0xFF2A5884), RoundedCornerShape(16.dp))
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    CategoryGlyph(cat, catColor(cat))
+                                    Box(Modifier.size(9.dp).clip(CircleShape).background(catColor(cat)))
                                 }
-                                Text("%" + String.format(TR, "%.1f", value / total * 100.0), color = Color(0xFFB7D0EA), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(9.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(cat, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(money(value), color = Color(0xFFD0E2F4), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Text("%" + String.format(TR, "%.1f", value / total * 100.0), color = Color(0xFFE6F2FF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
-                        if (rows.size > (if (compact) 2 else 4)) Text("+" + (rows.size - if (compact) 2 else 4) + " kategori daha", color = Color(0xFF8FAED3), fontSize = 8.sp)
+                        if (rows.size > maxRows) Text("+" + (rows.size - maxRows) + " kategori daha", color = Color(0xFFC8DBEE), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
                     }
                 }
-                Spacer(Modifier.height(if (compact) 4.dp else 14.dp))
+                Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
                 Box(Modifier.fillMaxWidth().height(if (compact) 6.dp else 8.dp).clip(CircleShape).background(Color(0xFF294867))) {
                     Row(Modifier.fillMaxSize()) {
-                        rows.sortedByDescending { it.second }.forEach { (cat, value) ->
+                        sorted.forEach { (cat, value) ->
                             Box(Modifier.weight((value / total).toFloat().coerceAtLeast(0.001f)).fillMaxHeight().background(catColor(cat)))
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(if (compact) 5.dp else 13.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF073D45), Color(0xFF0D294A), Color(0xFF142D52)))).padding(vertical = if (compact) 8.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("↓ Gelir", color = Color(0xFF43E9B2), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text(money(income), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF0A5A4C), Color(0xFF0D3350), Color(0xFF142D52))))
+                    .border(1.dp, Color(0xFF2A6C8C), RoundedCornerShape(18.dp))
+                    .padding(vertical = if (compact) 9.dp else 13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("↓ Gelir", color = Color(0xFF43E9B2), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(money(income), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                 }
-                Box(Modifier.width(1.dp).height(if (compact) 22.dp else 32.dp).background(Color(0xFF3D6689)))
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("↑ Gider", color = Color(0xFFFF8298), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text(money(expense), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Box(Modifier.width(1.dp).height(if (compact) 26.dp else 36.dp).background(Color(0xFF3D6689)))
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("↑ Gider", color = Color(0xFFFF8298), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(money(expense), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                 }
-                Box(Modifier.width(1.dp).height(32.dp).background(Color(0xFF3D6689)))
-                Column(Modifier.weight(1.15f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Σ Genel Durum", color = Color(0xFFB6D0EE), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text(money(income - expense), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                Box(Modifier.width(1.dp).height(if (compact) 26.dp else 36.dp).background(Color(0xFF3D6689)))
+                Column(Modifier.weight(1.1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Σ Genel Durum", color = Color(0xFFE0ECF8), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(money(income - expense), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderCircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.size(44.dp).clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(Color(0xFF14365C), Color(0xFF0A1D36))))
+            .border(1.2.dp, Color(0xFF2E6FA8), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { content() }
+}
+
+@Composable
+private fun AmountPill(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier.height(40.dp).clip(CircleShape)
+            .background(Brush.horizontalGradient(listOf(accent.copy(alpha = .16f), accent.copy(alpha = .05f))))
+            .border(1.dp, accent.copy(alpha = .55f), CircleShape)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, color = accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        Spacer(Modifier.width(6.dp))
+        Text(value, color = accent, fontSize = if (value.length > 11) 12.sp else 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun SearchGlyph() {
+    Canvas(Modifier.size(22.dp)) {
+        val c = Color(0xFFE6F6FF)
+        val sw = 2.2.dp.toPx()
+        drawCircle(c, radius = size.width * .32f, center = Offset(size.width * .43f, size.height * .43f), style = Stroke(sw))
+        drawLine(c, Offset(size.width * .67f, size.height * .67f), Offset(size.width * .90f, size.height * .90f), sw, cap = StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun WalletGlyph() {
+    Canvas(Modifier.size(24.dp)) {
+        val c = Color(0xFF3EC9FF)
+        val sw = 1.9.dp.toPx()
+        val r = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
+        drawRoundRect(c, Offset(size.width * .08f, size.height * .24f), Size(size.width * .84f, size.height * .64f), r, style = Stroke(sw))
+        drawLine(c, Offset(size.width * .18f, size.height * .24f), Offset(size.width * .62f, size.height * .08f), sw, cap = StrokeCap.Round)
+        drawRoundRect(c, Offset(size.width * .58f, size.height * .45f), Size(size.width * .34f, size.height * .22f), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = Stroke(sw))
+    }
+}
+
+@Composable
+private fun CoinStackGlyph(modifier: Modifier = Modifier.size(24.dp), gold: Boolean = false) {
+    Canvas(modifier) {
+        val sw = 1.8.dp.toPx()
+        val w = size.width * .72f
+        val h = size.height * .22f
+        val x = (size.width - w) / 2
+        listOf(.64f, .40f, .16f).forEach { top ->
+            val tl = Offset(x, size.height * top)
+            if (gold) {
+                drawOval(Color(0xFFB7791F), Offset(tl.x, tl.y + h * .35f), Size(w, h))
+                drawOval(Brush.verticalGradient(listOf(Color(0xFFFFE58A), Color(0xFFF5B82E)), startY = tl.y, endY = tl.y + h), tl, Size(w, h))
+            } else {
+                drawOval(Color(0xFF3EC9FF), tl, Size(w, h), style = Stroke(sw))
+                drawLine(Color(0xFF3EC9FF), Offset(x, tl.y + h / 2), Offset(x, tl.y + h / 2 + h * .9f), sw)
+                drawLine(Color(0xFF3EC9FF), Offset(x + w, tl.y + h / 2), Offset(x + w, tl.y + h / 2 + h * .9f), sw)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BarsGlyph() {
+    Canvas(Modifier.size(24.dp)) {
+        val brush = Brush.verticalGradient(listOf(Color(0xFF5BE6FF), Color(0xFF1A7CFF)))
+        listOf(.12f to .52f, .42f to .30f, .72f to .08f).forEach { (x, top) ->
+            drawRoundRect(brush, Offset(size.width * x, size.height * top), Size(size.width * .17f, size.height * (.92f - top)), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+        }
+    }
+}
+
+@Composable
+private fun CategoryGlyph(cat: String, tint: Color) {
+    val shopping = cat.contains("alış", true) || cat.contains("market", true)
+    Canvas(Modifier.size(24.dp)) {
+        val sw = 1.9.dp.toPx()
+        if (shopping) {
+            val cart = Path().apply {
+                moveTo(size.width * .04f, size.height * .14f)
+                lineTo(size.width * .20f, size.height * .14f)
+                lineTo(size.width * .32f, size.height * .64f)
+                lineTo(size.width * .82f, size.height * .64f)
+                lineTo(size.width * .94f, size.height * .28f)
+                lineTo(size.width * .24f, size.height * .28f)
+            }
+            drawPath(cart, tint, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawCircle(tint, radius = size.width * .07f, center = Offset(size.width * .38f, size.height * .84f))
+            drawCircle(tint, radius = size.width * .07f, center = Offset(size.width * .76f, size.height * .84f))
+        } else {
+            val cell = size.width * .38f
+            listOf(0f to 0f, .52f to 0f, 0f to .52f, .52f to .52f).forEach { (dx, dy) ->
+                drawRoundRect(Color(0xFFD7E6F5), Offset(size.width * (.04f + dx), size.height * (.04f + dy)), Size(cell, cell), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()), style = Stroke(sw))
             }
         }
     }
@@ -611,17 +733,17 @@ private fun StatCard(label: String, value: String, color: Color, modifier: Modif
 private fun TxnRow(t: Txn, compact: Boolean = false, onClick: () -> Unit) {
     val fmt = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", TR) }
     val tint = if (t.isIncome) Color(0xFF00DFA8) else catColor(t.category)
-    Card(border = BorderStroke(1.dp, Color(0xFF245D91)), colors = CardDefaults.cardColors(containerColor = Color(0xFF102B4A)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.fillMaxWidth().padding(if (compact) 7.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(if (compact) 32.dp else 48.dp).clip(CircleShape).background(Brush.linearGradient(listOf(tint.copy(alpha = .95f), tint.copy(alpha = .28f)))), contentAlignment = Alignment.Center) {
-                Text(if (t.isIncome) "↗" else if (t.category.contains("alış", true) || t.category.contains("market", true)) "🛍" else "▤", fontWeight = FontWeight.ExtraBold, color = Color.White, fontSize = if (compact) 17.sp else 20.sp)
+    Card(border = BorderStroke(1.dp, Color(0xFF2A5884)), colors = CardDefaults.cardColors(containerColor = Color(0xFF0F2A49)), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().padding(if (compact) 7.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(if (compact) 32.dp else 52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(tint.copy(alpha = .95f), tint.copy(alpha = .28f)))), contentAlignment = Alignment.Center) {
+                Text(if (t.isIncome) "↗" else if (t.category.contains("alış", true) || t.category.contains("market", true)) "🛍" else "▤", fontWeight = FontWeight.ExtraBold, color = Color.White, fontSize = if (compact) 17.sp else 24.sp)
             }
             Spacer(Modifier.width(if (compact) 6.dp else 11.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(t.title, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 12.sp else 15.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(t.category + "  •  " + fmt.format(Date(t.date)) + sourceTag(t.source), color = Color(0xFFB3CBE5), fontSize = if (compact) 8.sp else 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.title, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 12.sp else 17.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.category + "  •  " + fmt.format(Date(t.date)) + sourceTag(t.source), color = Color(0xFFC8DBEE), fontSize = if (compact) 8.sp else 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text((if (t.isIncome) "+" else "-") + money(t.amount), color = if (t.isIncome) Color(0xFF35E3B0) else Color(0xFFFF7794), fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 12.sp else 14.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 112.dp))
+            Text((if (t.isIncome) "+" else "-") + money(t.amount), color = if (t.isIncome) Color(0xFF35E3B0) else Color(0xFFFF7794), fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 12.sp else 17.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 130.dp))
         }
     }
 }
@@ -645,10 +767,10 @@ private fun HomeScreen(
     val remaining = budget - exp
     val ratio = if (budget > 0) (exp / budget).toFloat().coerceIn(0f, 1f) else 0f
     val recent = txns.take(2)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 11.dp, end = 11.dp, top = 1.dp, bottom = 68.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 11.dp, end = 11.dp, top = 1.dp, bottom = 68.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                Canvas(Modifier.size(58.dp)) {
+            Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
+                Canvas(Modifier.size(60.dp)) {
                     // KÂTİP için metalik, katmanlı neon K amblemi
                     val stemTop = Offset(size.width * .18f, size.height * .08f)
                     val stemBottom = Offset(size.width * .18f, size.height * .92f)
@@ -681,17 +803,16 @@ private fun HomeScreen(
                 }
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    Text("KÂTİP", fontWeight = FontWeight.ExtraBold, letterSpacing = 2.7.sp, fontSize = 24.sp)
-                    Text("Paranın kontrolü sende.", fontSize = 11.sp, color = Color(0xFFB7D9F7))
+                    Text("KÂTİP", fontWeight = FontWeight.ExtraBold, letterSpacing = 2.4.sp, fontSize = 27.sp, color = Color.White)
+                    Text("Paranın kontrolü sende.", fontSize = 12.sp, color = Color(0xFFD3E6F7))
                 }
-                IconButton(onClick = onSeeAll, modifier = Modifier.size(38.dp)) { Text("⌕", color = Color(0xFFB7E8FF), fontSize = 31.sp) }
-                IconButton(onClick = onSeeAll, modifier = Modifier.size(40.dp)) { NotificationBell() }
+                HeaderCircleButton(onClick = onSeeAll) { SearchGlyph() }
+                Spacer(Modifier.width(7.dp))
+                HeaderCircleButton(onClick = onSeeAll) { NotificationBell() }
+                Spacer(Modifier.width(7.dp))
                 Box {
-                    IconButton(
-                        onClick = { headerMenuExpanded = true },
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Text("⋮", color = Color(0xFFB7E8FF), fontSize = 24.sp)
+                    HeaderCircleButton(onClick = { headerMenuExpanded = true }) {
+                        Text("⋮", color = Color(0xFFE6F6FF), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
                     DropdownMenu(
                         expanded = headerMenuExpanded,
@@ -736,35 +857,49 @@ private fun HomeScreen(
         }
         if (updateMessage.isNotBlank()) item { Text(updateMessage, color = if (updateMessage.contains("güncel", true)) Green else Color(0xFFB9CDEB), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp)) }
         item {
-            Card(shape = RoundedCornerShape(28.dp), border = BorderStroke(1.8.dp, Color(0xFF159EFF)), elevation = CardDefaults.cardElevation(defaultElevation = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
-                Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0C3E70), Color(0xFF092A50), Color(0xFF07172F))))) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 78.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("▣", color = Color(0xFF53DFFF), fontSize = 15.sp)
-                                    Text("Toplam Bakiye", color = Color(0xFFB9DDFB), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            Card(shape = RoundedCornerShape(28.dp), border = BorderStroke(1.6.dp, Brush.verticalGradient(listOf(Color(0xFF37C8FF), Color(0xFF1A7CFF), Color(0xFF8C5BFF)))), elevation = CardDefaults.cardElevation(defaultElevation = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
+                Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0B3A69), Color(0xFF082850), Color(0xFF071733))))) {
+                    // Sol alttaki yumuşak bakiye dalgası
+                    Canvas(Modifier.matchParentSize()) {
+                        val w = size.width * .52f
+                        val y0 = size.height * .70f
+                        val wave = Path().apply {
+                            moveTo(0f, y0 + 6.dp.toPx())
+                            cubicTo(w * .22f, y0 - 14.dp.toPx(), w * .38f, y0 + 18.dp.toPx(), w * .58f, y0 + 4.dp.toPx())
+                            cubicTo(w * .76f, y0 - 8.dp.toPx(), w * .88f, y0 - 6.dp.toPx(), w, y0 + 10.dp.toPx())
+                        }
+                        drawPath(wave, Color(0xFF2FA8FF).copy(alpha = .16f), style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
+                        drawPath(wave, Color(0xFF55C8FF).copy(alpha = .45f), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round))
+                    }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 104.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    WalletGlyph()
+                                    Text("Toplam Bakiye", color = Color(0xFFE3F1FF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
-                                Text(money(balance), fontSize = if (money(balance).length > 13) 19.sp else 23.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                                Text(p.label, color = Color(0xFFB7D0EC), fontSize = 9.sp)
+                                val bal = money(balance)
+                                Text(bal, fontSize = if (bal.length > 13) 21.sp else 27.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                Text(p.label, color = Color(0xFFC4D8EE), fontSize = 11.sp)
                             }
-                            Box(Modifier.width(1.dp).height(76.dp).background(Color(0xFF5799CB).copy(alpha = .65f)))
-                            Column(Modifier.weight(.92f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("◎", color = Color(0xFF53DFFF), fontSize = 15.sp)
-                                    Text("Aylık Bütçe", color = Color(0xFFB9DDFB), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Box(Modifier.width(1.dp).height(100.dp).background(Color(0xFF5799CB).copy(alpha = .55f)))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    CoinStackGlyph()
+                                    Text("Aylık Bütçe", color = Color(0xFFE3F1FF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
-                                Text(if (budget > 0) money(budget) else "Belirlenmedi", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                                Text(if (budget > 0) "Kalan: " + money(remaining) else "Hedef belirle", color = Color(0xFFB7D0EC), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Box(Modifier.fillMaxWidth().padding(top = 1.dp).height(5.dp).clip(CircleShape).background(Color(0xFF294768))) {
-                                    Box(Modifier.fillMaxWidth(ratio).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFF00E7A4), Color(0xFF08BFFF)))))
+                                val bud = if (budget > 0) money(budget) else "Belirlenmedi"
+                                Text(bud, fontSize = if (bud.length > 13) 21.sp else 27.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                Text(if (budget > 0) "Kalan: " + money(remaining) else "Hedef belirle", color = Color(0xFFC4D8EE), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Box(Modifier.fillMaxWidth().padding(top = 3.dp).height(7.dp).clip(CircleShape).background(Color(0xFF294768))) {
+                                    Box(Modifier.fillMaxWidth(1f - ratio).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFF00E7A4), Color(0xFF08BFFF)))))
                                 }
-                                Text("%" + ((1f - ratio) * 100).toInt() + " kaldı", color = Color(0xFF39E8B0), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.End))
+                                if (budget > 0) Text("%" + ((1f - ratio) * 100).toInt() + " kaldı", color = Color(0xFF39E8B0), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.End))
                             }
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("↓ Gelir  " + money(inc), color = Color(0xFF45E6B3), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Text("↑ Gider  " + money(exp), color = Color(0xFFFF8298), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AmountPill("↓ Gelir", money(inc), Color(0xFF45E6B3), Modifier.weight(1f))
+                            AmountPill("↑ Gider", money(exp), Color(0xFFFF7A93), Modifier.weight(1f))
                         }
                     }
                 }
@@ -778,19 +913,21 @@ private fun HomeScreen(
                 }
             }
         }
-        item { CategoryBlock(month.expenseByCategory(), income = inc, expense = exp, compact = true) }
+        item { CategoryBlock(month.expenseByCategory(), income = inc, expense = exp, compact = false, maxRows = 2) }
         item {
             Card(shape = RoundedCornerShape(22.dp), border = BorderStroke(1.4.dp, Color(0xFF176FAF)), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
                 Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0B3157), Color(0xFF081F3B), Color(0xFF07172E)))).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Text("◷", color = Color(0xFF55DFFF), fontSize = 21.sp)
+                            Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFF123A62)).border(1.dp, Color(0xFF2C6FA6), CircleShape), contentAlignment = Alignment.Center) {
+                                Text("◷", color = Color(0xFF7FDBFF), fontSize = 24.sp)
+                            }
                             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                                Text("Son İşlemler", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                                Text("En son hareketlerin", fontSize = 11.sp, color = Color(0xFF9FC6E8))
+                                Text("Son İşlemler", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                Text("En son hareketlerin", fontSize = 13.sp, color = Color(0xFF9FC6E8))
                             }
                         }
-                        TextButton(onClick = onSeeAll, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("Tümünü Gör  ›", fontSize = 12.sp, color = Color(0xFF43CCFF), fontWeight = FontWeight.Bold) }
+                        TextButton(onClick = onSeeAll, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("Tümünü Gör  ›", fontSize = 14.sp, color = Color(0xFFE6F6FF), fontWeight = FontWeight.Bold) }
                     }
                     if (recent.isEmpty()) Text("Henüz işlem yok. Ortadaki + düğmesiyle ekleyebilirsin.", color = Muted, fontSize = 10.sp)
                     else recent.forEach { t -> TxnRow(t, compact = false) { onEdit(t) } }
