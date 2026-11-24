@@ -296,10 +296,10 @@ fun KatipApp(resumeTick: Int) {
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF020B1C))))
                         .navigationBarsPadding()
                 ) {
-                    // Alt menü ekranın altına sıfır oturur; yalnızca üst köşeler yuvarlak.
+                    // Alt menü ekranın altına sıfır oturur; dört köşe de yuvarlak.
                     Row(
                         Modifier.fillMaxWidth().height(62.dp)
-                            .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                            .clip(RoundedCornerShape(26.dp))
                             .background(Brush.verticalGradient(listOf(Color(0xFF123B68), Color(0xFF092747), Color(0xFF04152B)))),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceEvenly
@@ -325,19 +325,13 @@ fun KatipApp(resumeTick: Int) {
                         BottomNavItem("♙", "Profil", tab == 3, Modifier.weight(1f)) { tab = 3 }
                     }
                     Canvas(Modifier.matchParentSize()) {
-                        val r = 26.dp.toPx()
-                        val edge = Path().apply {
-                            moveTo(0f, size.height)
-                            lineTo(0f, r)
-                            arcTo(androidx.compose.ui.geometry.Rect(0f, 0f, 2 * r, 2 * r), 180f, 90f, false)
-                            lineTo(size.width - r, 0f)
-                            arcTo(androidx.compose.ui.geometry.Rect(size.width - 2 * r, 0f, size.width, 2 * r), 270f, 90f, false)
-                            lineTo(size.width, size.height)
-                        }
-                        drawPath(
-                            edge,
+                        val sw = 2.dp.toPx()
+                        drawRoundRect(
                             Brush.linearGradient(listOf(Color(0xFF54F3FF), Color(0xFF168BFF), Color(0xFFB34DFF), Color(0xFF35E8FF))),
-                            style = Stroke(2.dp.toPx())
+                            topLeft = Offset(sw / 2, sw / 2),
+                            size = Size(size.width - sw, size.height - sw),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(26.dp.toPx()),
+                            style = Stroke(sw)
                         )
                         drawRoundRect(
                             Color.White.copy(alpha = .12f),
@@ -606,24 +600,6 @@ private fun HeaderCircleButton(onClick: () -> Unit, content: @Composable () -> U
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) { content() }
-}
-
-@Composable
-private fun AmountPill(arrow: String, label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
-    Row(
-        modifier.height(29.dp).clip(CircleShape)
-            .background(Color(0xFF00162C).copy(alpha = .55f))
-            .border(1.dp, accent.copy(alpha = .55f), CircleShape)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Text(arrow, color = accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(7.dp))
-        Text(label, color = accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-        Spacer(Modifier.width(14.dp))
-        Text(value, color = accent, fontSize = if (value.length > 11) 11.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-    }
 }
 
 @Composable
@@ -905,7 +881,7 @@ private fun HomeScreen(
         if (updateMessage.isNotBlank()) item { Text(updateMessage, color = if (updateMessage.contains("güncel", true)) Green else Color(0xFFB9CDEB), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) }
         item {
             Card(
-                modifier = Modifier.padding(top = 4.dp).fillMaxWidth().height(136.dp).neonGlow(26.dp, Color(0xFF3D7BFF)),
+                modifier = Modifier.padding(top = 4.dp).fillMaxWidth().height(100.dp).neonGlow(26.dp, Color(0xFF3D7BFF)),
                 shape = RoundedCornerShape(26.dp),
                 border = BorderStroke(1.6.dp, Brush.verticalGradient(listOf(Color(0xFF4AA3C6), Color(0xFF1E7FD8), Color(0xFF16B4E4), Color(0xFF8C5BFF)))),
                 colors = CardDefaults.cardColors(containerColor = Color.Transparent)
@@ -914,7 +890,7 @@ private fun HomeScreen(
                     // Sol tarafta "Kasım 2026" altındaki yumuşak dalga
                     Canvas(Modifier.matchParentSize()) {
                         val w = size.width * .50f
-                        val y0 = 74.dp.toPx()
+                        val y0 = 70.dp.toPx()
                         val wave = Path().apply {
                             moveTo(0f, y0 + 10.dp.toPx())
                             cubicTo(w * .20f, y0 - 6.dp.toPx(), w * .34f, y0 - 8.dp.toPx(), w * .52f, y0 + 4.dp.toPx())
@@ -950,10 +926,6 @@ private fun HomeScreen(
                                 Box(Modifier.fillMaxWidth(1f - ratio).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFF00E7A4), Color(0xFF14C4FF)))))
                             }
                         }
-                    }
-                    Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 11.dp, end = 11.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        AmountPill("↓", "Gelir", money(inc), Color(0xFF3DE29F), Modifier.weight(1.04f))
-                        AmountPill("↑", "Gider", money(exp), Color(0xFFFF6F8E), Modifier.weight(1f))
                     }
                 }
             }
