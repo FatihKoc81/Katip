@@ -636,26 +636,36 @@ private fun HomeScreen(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 11.dp, end = 11.dp, top = 1.dp, bottom = 68.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         item {
             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                Canvas(Modifier.size(54.dp)) {
-                    val cyan = Color(0xFF18E6FF)
-                    val blue = Color(0xFF087BFF)
-                    val glow = Brush.linearGradient(listOf(Color(0xFF00CFFF), cyan, blue))
-                    val a = Offset(size.width * .18f, size.height * .06f)
-                    val b = Offset(size.width * .18f, size.height * .94f)
-                    val joint = Offset(size.width * .31f, size.height * .50f)
-                    val upper = Offset(size.width * .88f, size.height * .08f)
-                    val lower = Offset(size.width * .88f, size.height * .92f)
-                    listOf(9.dp.toPx(), 5.dp.toPx()).forEachIndexed { i, w ->
-                        val alpha = if (i == 0) .13f else .22f
-                        drawLine(cyan.copy(alpha = alpha), a, b, w, cap = StrokeCap.Round)
-                        drawLine(cyan.copy(alpha = alpha), joint, upper, w, cap = StrokeCap.Round)
-                        drawLine(cyan.copy(alpha = alpha), joint, lower, w, cap = StrokeCap.Round)
-                    }
-                    val sw = 3.1.dp.toPx()
-                    drawLine(glow, a, b, sw, cap = StrokeCap.Square)
-                    drawLine(glow, joint, upper, sw, cap = StrokeCap.Round)
-                    drawLine(glow, joint, lower, sw, cap = StrokeCap.Round)
-                    drawLine(Color(0xFF8AF7FF).copy(alpha = .9f), Offset(size.width * .23f, size.height * .08f), Offset(size.width * .23f, size.height * .92f), 1.dp.toPx())
+                Canvas(Modifier.size(58.dp)) {
+                    // KÂTİP için metalik, katmanlı neon K amblemi
+                    val stemTop = Offset(size.width * .18f, size.height * .08f)
+                    val stemBottom = Offset(size.width * .18f, size.height * .92f)
+                    val joint = Offset(size.width * .34f, size.height * .50f)
+                    val upper = Offset(size.width * .91f, size.height * .10f)
+                    val lower = Offset(size.width * .91f, size.height * .90f)
+                    val cyanBlue = Brush.linearGradient(
+                        listOf(Color(0xFF8AFBFF), Color(0xFF00CFFF), Color(0xFF087BFF)),
+                        start = stemTop, end = lower
+                    )
+                    val bluePurple = Brush.linearGradient(
+                        listOf(Color(0xFF12DFFF), Color(0xFF167CFF), Color(0xFFD34CFF)),
+                        start = joint, end = lower
+                    )
+                    // Soft outer glow
+                    drawLine(Color(0xFF00DFFF).copy(alpha = .16f), stemTop, stemBottom, 13.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(Color(0xFF00CFFF).copy(alpha = .18f), joint, upper, 13.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(Color(0xFF8B4DFF).copy(alpha = .20f), joint, lower, 13.dp.toPx(), cap = StrokeCap.Round)
+                    // Deep edge gives the mark a beveled, dimensional appearance
+                    drawLine(Color(0xFF063A8D), Offset(stemTop.x + 2.dp.toPx(), stemTop.y), Offset(stemBottom.x + 2.dp.toPx(), stemBottom.y), 8.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(Color(0xFF063A8D), Offset(joint.x + 1.dp.toPx(), joint.y + 2.dp.toPx()), Offset(upper.x + 1.dp.toPx(), upper.y + 2.dp.toPx()), 8.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(Color(0xFF46218D), Offset(joint.x + 1.dp.toPx(), joint.y + 2.dp.toPx()), Offset(lower.x + 1.dp.toPx(), lower.y + 2.dp.toPx()), 8.dp.toPx(), cap = StrokeCap.Round)
+                    // Main glossy strokes
+                    drawLine(cyanBlue, stemTop, stemBottom, 6.2.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(cyanBlue, joint, upper, 6.2.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(bluePurple, joint, lower, 6.2.dp.toPx(), cap = StrokeCap.Round)
+                    // Fine reflective highlight
+                    drawLine(Color.White.copy(alpha = .72f), Offset(stemTop.x - 1.1.dp.toPx(), stemTop.y + 2.dp.toPx()), Offset(stemBottom.x - 1.1.dp.toPx(), stemBottom.y - 2.dp.toPx()), 1.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(Color(0xFFBDFBFF).copy(alpha = .75f), Offset(joint.x, joint.y - 1.dp.toPx()), Offset(upper.x - 2.dp.toPx(), upper.y + 1.dp.toPx()), 1.dp.toPx(), cap = StrokeCap.Round)
                 }
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
