@@ -54,6 +54,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -222,7 +223,9 @@ private val Inter = FontFamily(
     Font(R.font.inter_extrabold, FontWeight.ExtraBold)
 )
 
-private fun TextStyle.inter() = copy(fontFamily = Inter)
+// Material'in sabit satır yüksekliği (ör. bodyLarge 24sp) 10–13sp yazılarda fazladan boşluk
+// bırakıp kartları uzatıyordu; satır yüksekliği yazı boyutuna göre hesaplansın.
+private fun TextStyle.inter() = copy(fontFamily = Inter, lineHeight = 1.2.em)
 
 private val KatipTypography = Typography().let { t ->
     t.copy(
@@ -590,7 +593,7 @@ private fun HeaderCircleButton(onClick: () -> Unit, content: @Composable () -> U
 @Composable
 private fun AmountPill(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
     Row(
-        modifier.height(34.dp).clip(CircleShape)
+        modifier.height(30.dp).clip(CircleShape)
             .background(Brush.horizontalGradient(listOf(accent.copy(alpha = .16f), accent.copy(alpha = .05f))))
             .border(1.dp, accent.copy(alpha = .55f), CircleShape)
             .padding(horizontal = 12.dp),
@@ -600,6 +603,17 @@ private fun AmountPill(label: String, value: String, accent: Color, modifier: Mo
         Text(label, color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         Spacer(Modifier.width(6.dp))
         Text(value, color = accent, fontSize = if (value.length > 11) 12.sp else 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+    }
+}
+
+@Composable
+private fun ClockGlyph() {
+    Canvas(Modifier.size(24.dp)) {
+        val c = Color(0xFF7FDBFF)
+        val sw = 2.dp.toPx()
+        drawCircle(c, radius = size.width * .42f, style = Stroke(sw))
+        drawLine(c, center, Offset(center.x, size.height * .24f), sw, cap = StrokeCap.Round)
+        drawLine(c, center, Offset(size.width * .68f, size.height * .62f), sw, cap = StrokeCap.Round)
     }
 }
 
@@ -961,7 +975,7 @@ private fun HomeScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF123A62)).border(1.dp, Color(0xFF2C6FA6), CircleShape), contentAlignment = Alignment.Center) {
-                                Text("◷", color = Color(0xFF7FDBFF), fontSize = 24.sp)
+                                ClockGlyph()
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                                 Text("Son İşlemler", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
