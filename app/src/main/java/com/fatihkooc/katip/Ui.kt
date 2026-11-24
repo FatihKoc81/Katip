@@ -625,6 +625,7 @@ private fun HomeScreen(
     onAddIncome: () -> Unit, onAddExpense: () -> Unit, onReports: () -> Unit,
     onBudget: () -> Unit, onTransfer: () -> Unit
 ) {
+    var headerMenuExpanded by remember { mutableStateOf(false) }
     val p = remember(txns.size) { period(2, 0) }
     val month = txns.filter { it.date >= p.start && it.date < p.end }
     val inc = month.filter { it.isIncome }.sumOf { it.amount }
@@ -674,7 +675,34 @@ private fun HomeScreen(
                 }
                 IconButton(onClick = onSeeAll, modifier = Modifier.size(38.dp)) { Text("⌕", color = Color(0xFFB7E8FF), fontSize = 31.sp) }
                 IconButton(onClick = onSeeAll, modifier = Modifier.size(40.dp)) { NotificationBell() }
-                IconButton(onClick = onCheckUpdate, modifier = Modifier.size(34.dp), enabled = !updateBusy) { Text("⋮", color = Color(0xFFB7E8FF), fontSize = 24.sp) }
+                Box {
+                    IconButton(
+                        onClick = { headerMenuExpanded = true },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Text("⋮", color = Color(0xFFB7E8FF), fontSize = 24.sp)
+                    }
+                    DropdownMenu(
+                        expanded = headerMenuExpanded,
+                        onDismissRequest = { headerMenuExpanded = false },
+                        modifier = Modifier.background(Color(0xFF10294A))
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (updateBusy) "Güncelleme denetleniyor…" else "Güncellemeyi denetle",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            },
+                            enabled = !updateBusy,
+                            onClick = {
+                                headerMenuExpanded = false
+                                onCheckUpdate()
+                            }
+                        )
+                    }
+                }
             }
         }
         if (updateMessage.isNotBlank()) item { Text(updateMessage, color = if (updateMessage.contains("güncel", true)) Green else Color(0xFFB9CDEB), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp)) }
