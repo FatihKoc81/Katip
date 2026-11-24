@@ -25,6 +25,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -489,7 +491,7 @@ private fun Donut(slices: List<Pair<String, Double>>, modifier: Modifier = Modif
 private fun CategoryBlock(rows: List<Pair<String, Double>>, compact: Boolean = false, income: Double = 0.0, expense: Double = rows.sumOf { it.second }, maxRows: Int = if (compact) 2 else 4) {
     val total = rows.sumOf { it.second }
     val sorted = rows.sortedByDescending { it.second }
-    Card(shape = RoundedCornerShape(26.dp), border = BorderStroke(1.5.dp, Brush.verticalGradient(listOf(Color(0xFF2AA6F0), Color(0xFF1667B8), Color(0xFF2AA6F0)))), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
+    Card(modifier = Modifier.neonGlow(26.dp, Color(0xFF1E9BFF)), shape = RoundedCornerShape(26.dp), border = BorderStroke(1.5.dp, Brush.verticalGradient(listOf(Color(0xFF2AA6F0), Color(0xFF1667B8), Color(0xFF2AA6F0)))), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
         Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0A3158), Color(0xFF061D39), Color(0xFF06152B)))).padding(if (compact) 9.dp else 13.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -510,7 +512,7 @@ private fun CategoryBlock(rows: List<Pair<String, Double>>, compact: Boolean = f
                 Box(Modifier.fillMaxWidth().height(if (compact) 60.dp else 145.dp), contentAlignment = Alignment.Center) { Text("Bu dönemde henüz harcama yok.", color = Muted, fontSize = 12.sp) }
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val donutSize = if (compact) 142.dp else 156.dp
+                    val donutSize = if (compact) 142.dp else 148.dp
                     Box(Modifier.size(donutSize), contentAlignment = Alignment.Center) {
                         Donut(rows, Modifier.fillMaxSize())
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -578,6 +580,10 @@ private fun CategoryBlock(rows: List<Pair<String, Double>>, compact: Boolean = f
         }
     }
 }
+
+// Tasarımdaki kartların dışındaki neon ışıltı (renkli gölge Android 9+ cihazlarda görünür).
+private fun Modifier.neonGlow(radius: androidx.compose.ui.unit.Dp, color: Color) =
+    this.shadow(14.dp, RoundedCornerShape(radius), clip = false, ambientColor = color, spotColor = color)
 
 @Composable
 private fun HeaderCircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
@@ -795,10 +801,10 @@ private fun TxnRow(t: Txn, compact: Boolean = false, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(if (compact) 6.dp else 11.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(t.title, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 12.sp else 16.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(t.category + "  •  " + fmt.format(Date(t.date)) + sourceTag(t.source), color = Color(0xFFC8DBEE), fontSize = if (compact) 8.sp else 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.title, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 12.sp else 15.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.category + "  •  " + fmt.format(Date(t.date)) + sourceTag(t.source), color = Color(0xFFC8DBEE), fontSize = if (compact) 8.sp else 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text((if (t.isIncome) "+" else "-") + money(t.amount), color = if (t.isIncome) Color(0xFF35E3B0) else Color(0xFFFF7794), fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 12.sp else 16.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 130.dp))
+            Text((if (t.isIncome) "+" else "-") + money(t.amount), color = if (t.isIncome) Color(0xFF35E3B0) else Color(0xFFFF7794), fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 12.sp else 15.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.padding(start = 8.dp).widthIn(max = 130.dp))
         }
     }
 }
@@ -822,9 +828,17 @@ private fun HomeScreen(
     val remaining = budget - exp
     val ratio = if (budget > 0) (exp / budget).toFloat().coerceIn(0f, 1f) else 0f
     val recent = txns.take(2)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 11.dp, end = 11.dp, top = 1.dp, bottom = 68.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 11.dp, end = 11.dp, top = 1.dp, bottom = 68.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(52.dp).drawBehind {
+                // Tasarımdaki başlığın arkasından geçen ince ışık kuyruğu
+                val arc = Path().apply {
+                    moveTo(size.width * .10f, size.height * .78f)
+                    cubicTo(size.width * .35f, size.height * .05f, size.width * .62f, -size.height * .05f, size.width * .80f, -size.height * .30f)
+                }
+                drawPath(arc, Color(0xFF2B8CFF).copy(alpha = .10f), style = Stroke(10.dp.toPx(), cap = StrokeCap.Round))
+                drawPath(arc, Brush.horizontalGradient(listOf(Color(0xFF33D6FF).copy(alpha = .55f), Color(0xFF7A5BFF).copy(alpha = .25f), Color.Transparent), startX = size.width * .10f, endX = size.width * .80f), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+            }, verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.size(56.dp)) {
                     // KÂTİP için metalik, katmanlı neon K amblemi
                     val stemTop = Offset(size.width * .18f, size.height * .08f)
@@ -912,7 +926,7 @@ private fun HomeScreen(
         }
         if (updateMessage.isNotBlank()) item { Text(updateMessage, color = if (updateMessage.contains("güncel", true)) Green else Color(0xFFB9CDEB), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp)) }
         item {
-            Card(shape = RoundedCornerShape(28.dp), border = BorderStroke(1.6.dp, Brush.verticalGradient(listOf(Color(0xFF37C8FF), Color(0xFF1A7CFF), Color(0xFF8C5BFF)))), elevation = CardDefaults.cardElevation(defaultElevation = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
+            Card(modifier = Modifier.neonGlow(28.dp, Color(0xFF3D7BFF)), shape = RoundedCornerShape(28.dp), border = BorderStroke(1.6.dp, Brush.verticalGradient(listOf(Color(0xFF37C8FF), Color(0xFF1A7CFF), Color(0xFF8C5BFF)))), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
                 Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0B3A69), Color(0xFF082850), Color(0xFF071733))))) {
                     // Sol alttaki yumuşak bakiye dalgası
                     Canvas(Modifier.matchParentSize()) {
@@ -926,7 +940,7 @@ private fun HomeScreen(
                         drawPath(wave, Color(0xFF2FA8FF).copy(alpha = .16f), style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
                         drawPath(wave, Color(0xFF55C8FF).copy(alpha = .45f), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round))
                     }
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -970,7 +984,7 @@ private fun HomeScreen(
         }
         item { CategoryBlock(month.expenseByCategory(), income = inc, expense = exp, compact = false, maxRows = 2) }
         item {
-            Card(shape = RoundedCornerShape(22.dp), border = BorderStroke(1.4.dp, Color(0xFF176FAF)), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
+            Card(modifier = Modifier.neonGlow(22.dp, Color(0xFF1E9BFF)), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.4.dp, Color(0xFF1E86D0)), colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
                 Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0B3157), Color(0xFF081F3B), Color(0xFF07172E)))).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
