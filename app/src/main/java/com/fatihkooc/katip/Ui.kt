@@ -242,12 +242,15 @@ fun KatipApp(resumeTick: Int) {
             containerColor = Navy,
             bottomBar = {
                 Box(
-                    Modifier.fillMaxWidth().background(Color(0xFF020B1C)).navigationBarsPadding()
-                        .padding(horizontal = 13.dp, vertical = 5.dp)
+                    Modifier.fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF020B1C))))
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(38.dp))
-                            .background(Brush.verticalGradient(listOf(Color(0xFF12345A), Color(0xFF071D3A), Color(0xFF06152D)))),
+                        Modifier.fillMaxWidth().height(76.dp)
+                            .clip(RoundedCornerShape(40.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFF123B68), Color(0xFF092747), Color(0xFF04152B)))),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
@@ -255,16 +258,17 @@ fun KatipApp(resumeTick: Int) {
                         BottomNavItem("⇄", "İşlemler", tab == 1, Modifier.weight(1f)) { tab = 1 }
                         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                             Box(
-                                Modifier.size(68.dp).clip(CircleShape)
-                                    .background(Brush.radialGradient(listOf(Color(0xFF70F5FF), Color(0xFF12BFFF), Color(0xFF0872FF), Color(0xFF0343B9))))
+                                Modifier.size(72.dp).clip(CircleShape)
+                                    .background(Brush.radialGradient(listOf(Color(0xFFB5FFFF), Color(0xFF28DFFF), Color(0xFF087DFF), Color(0xFF3436D9))))
                                     .clickable { editing = null; pendingToEdit = null; showDialog = true },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Canvas(Modifier.matchParentSize()) {
-                                    drawCircle(Color(0xFF21DFFF).copy(alpha = .42f), radius = size.minDimension * .49f, style = Stroke(3.dp.toPx()))
-                                    drawCircle(Color.White.copy(alpha = .22f), radius = size.minDimension * .43f, style = Stroke(1.dp.toPx()))
+                                    drawCircle(Color(0xFF22E9FF).copy(alpha = .48f), radius = size.minDimension * .49f, style = Stroke(3.dp.toPx()))
+                                    drawCircle(Color.White.copy(alpha = .42f), radius = size.minDimension * .43f, style = Stroke(1.dp.toPx()))
+                                    drawCircle(Color(0xFF142F8E).copy(alpha = .32f), radius = size.minDimension * .36f, style = Stroke(1.dp.toPx()))
                                 }
-                                Text("+", color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.Light)
+                                Text("+", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Light)
                             }
                         }
                         BottomNavItem("▥", "Raporlar", tab == 2, Modifier.weight(1f)) { tab = 2 }
@@ -272,9 +276,15 @@ fun KatipApp(resumeTick: Int) {
                     }
                     Canvas(Modifier.matchParentSize()) {
                         drawRoundRect(
-                            Brush.linearGradient(listOf(Color(0xFF35E8FF), Color(0xFF1476D5), Color(0xFF2CEBFF))),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(38.dp.toPx()),
-                            style = Stroke(1.8.dp.toPx())
+                            Brush.linearGradient(listOf(Color(0xFF54F3FF), Color(0xFF168BFF), Color(0xFFB34DFF), Color(0xFF35E8FF))),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(40.dp.toPx()),
+                            style = Stroke(2.dp.toPx())
+                        )
+                        drawRoundRect(
+                            Color.White.copy(alpha = .12f),
+                            topLeft = Offset(8.dp.toPx(), 2.dp.toPx()),
+                            size = Size(size.width - 16.dp.toPx(), 1.dp.toPx()),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
                         )
                     }
                 }
@@ -515,12 +525,13 @@ private fun BottomNavItem(
     modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
     Column(
-        modifier.clip(RoundedCornerShape(25.dp))
+        modifier.clip(RoundedCornerShape(24.dp))
             .background(
-                if (selected) Brush.verticalGradient(listOf(Color(0xFF0879D7).copy(alpha = .88f), Color(0xFF064B91).copy(alpha = .80f), Color(0xFF062D5D).copy(alpha = .50f)))
+                if (selected) Brush.verticalGradient(listOf(Color(0xFF168EEB).copy(alpha = .95f), Color(0xFF0756A5).copy(alpha = .88f), Color(0xFF062E62).copy(alpha = .76f)))
                 else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
             )
-            .clickable(onClick = onClick).padding(vertical = 8.dp),
+            .then(if (selected) Modifier.padding(1.dp) else Modifier)
+            .clickable(onClick = onClick).padding(vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -685,20 +696,38 @@ private fun HomeScreen(
                     DropdownMenu(
                         expanded = headerMenuExpanded,
                         onDismissRequest = { headerMenuExpanded = false },
-                        modifier = Modifier.background(Color(0xFF10294A))
+                        modifier = Modifier.width(252.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF12345A), Color(0xFF071B35))))
                     ) {
                         DropdownMenuItem(
+                            leadingIcon = {
+                                Text("⟳", color = Color(0xFF43E8C0), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            },
                             text = {
-                                Text(
-                                    if (updateBusy) "Güncelleme denetleniyor…" else "Güncellemeyi denetle",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(
+                                        if (updateBusy) "Güncelleme denetleniyor…" else "Güncellemeyi denetle",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp
+                                    )
+                                    Text("KÂTİP'in son sürümünü kontrol et", color = Color(0xFF9FC8E9), fontSize = 10.sp)
+                                }
                             },
                             enabled = !updateBusy,
                             onClick = {
                                 headerMenuExpanded = false
                                 onCheckUpdate()
+                            }
+                        )
+                        HorizontalDivider(color = Color(0xFF2C5A82).copy(alpha = .65f))
+                        DropdownMenuItem(
+                            leadingIcon = { Text("⚙", color = Color(0xFF62CFFF), fontSize = 22.sp) },
+                            text = { Text("Ayarlar", color = Color.White, fontWeight = FontWeight.SemiBold) },
+                            onClick = {
+                                headerMenuExpanded = false
+                                onSettings()
                             }
                         )
                     }
