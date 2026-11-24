@@ -295,11 +295,11 @@ fun KatipApp(resumeTick: Int) {
                     Modifier.fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF020B1C))))
                         .navigationBarsPadding()
-                        .padding(horizontal = 6.dp, vertical = 6.dp)
                 ) {
+                    // Alt menü ekranın altına sıfır oturur; yalnızca üst köşeler yuvarlak.
                     Row(
-                        Modifier.fillMaxWidth().height(73.dp)
-                            .clip(RoundedCornerShape(40.dp))
+                        Modifier.fillMaxWidth().height(62.dp)
+                            .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                             .background(Brush.verticalGradient(listOf(Color(0xFF123B68), Color(0xFF092747), Color(0xFF04152B)))),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceEvenly
@@ -308,7 +308,7 @@ fun KatipApp(resumeTick: Int) {
                         BottomNavItem("⇄", "İşlemler", tab == 1, Modifier.weight(1f)) { tab = 1 }
                         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                             Box(
-                                Modifier.size(66.dp).clip(CircleShape)
+                                Modifier.size(54.dp).clip(CircleShape)
                                     .background(Brush.radialGradient(listOf(Color(0xFFB5FFFF), Color(0xFF28DFFF), Color(0xFF087DFF), Color(0xFF3436D9))))
                                     .clickable { editing = null; pendingToEdit = null; showDialog = true },
                                 contentAlignment = Alignment.Center
@@ -318,16 +318,25 @@ fun KatipApp(resumeTick: Int) {
                                     drawCircle(Color.White.copy(alpha = .42f), radius = size.minDimension * .43f, style = Stroke(1.dp.toPx()))
                                     drawCircle(Color(0xFF142F8E).copy(alpha = .32f), radius = size.minDimension * .36f, style = Stroke(1.dp.toPx()))
                                 }
-                                Text("+", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Light)
+                                Text("+", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Light)
                             }
                         }
                         BottomNavItem("▥", "Raporlar", tab == 2, Modifier.weight(1f)) { tab = 2 }
                         BottomNavItem("♙", "Profil", tab == 3, Modifier.weight(1f)) { tab = 3 }
                     }
                     Canvas(Modifier.matchParentSize()) {
-                        drawRoundRect(
+                        val r = 26.dp.toPx()
+                        val edge = Path().apply {
+                            moveTo(0f, size.height)
+                            lineTo(0f, r)
+                            arcTo(androidx.compose.ui.geometry.Rect(0f, 0f, 2 * r, 2 * r), 180f, 90f, false)
+                            lineTo(size.width - r, 0f)
+                            arcTo(androidx.compose.ui.geometry.Rect(size.width - 2 * r, 0f, size.width, 2 * r), 270f, 90f, false)
+                            lineTo(size.width, size.height)
+                        }
+                        drawPath(
+                            edge,
                             Brush.linearGradient(listOf(Color(0xFF54F3FF), Color(0xFF168BFF), Color(0xFFB34DFF), Color(0xFF35E8FF))),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(40.dp.toPx()),
                             style = Stroke(2.dp.toPx())
                         )
                         drawRoundRect(
@@ -830,9 +839,8 @@ private fun HomeScreen(
     val inc = month.filter { it.isIncome }.sumOf { it.amount }
     val exp = month.filterNot { it.isIncome }.sumOf { it.amount }
     val balance = txns.sumOf { if (it.isIncome) it.amount else -it.amount }
-    val remaining = budget - exp
     val ratio = if (budget > 0) (exp / budget).toFloat().coerceIn(0f, 1f) else 0f
-    val recent = txns.take(1)
+    val recent = txns.take(3)
     // Ölçüler onaylı tasarım görselinden (1080×2400) alındı.
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 11.dp, end = 11.dp, top = 0.dp, bottom = 16.dp)) {
         item {
@@ -897,7 +905,7 @@ private fun HomeScreen(
         if (updateMessage.isNotBlank()) item { Text(updateMessage, color = if (updateMessage.contains("güncel", true)) Green else Color(0xFFB9CDEB), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) }
         item {
             Card(
-                modifier = Modifier.padding(top = 4.dp).fillMaxWidth().height(173.dp).neonGlow(26.dp, Color(0xFF3D7BFF)),
+                modifier = Modifier.padding(top = 4.dp).fillMaxWidth().height(136.dp).neonGlow(26.dp, Color(0xFF3D7BFF)),
                 shape = RoundedCornerShape(26.dp),
                 border = BorderStroke(1.6.dp, Brush.verticalGradient(listOf(Color(0xFF4AA3C6), Color(0xFF1E7FD8), Color(0xFF16B4E4), Color(0xFF8C5BFF)))),
                 colors = CardDefaults.cardColors(containerColor = Color.Transparent)
@@ -906,7 +914,7 @@ private fun HomeScreen(
                     // Sol tarafta "Kasım 2026" altındaki yumuşak dalga
                     Canvas(Modifier.matchParentSize()) {
                         val w = size.width * .50f
-                        val y0 = 104.dp.toPx()
+                        val y0 = 74.dp.toPx()
                         val wave = Path().apply {
                             moveTo(0f, y0 + 10.dp.toPx())
                             cubicTo(w * .20f, y0 - 6.dp.toPx(), w * .34f, y0 - 8.dp.toPx(), w * .52f, y0 + 4.dp.toPx())
@@ -915,7 +923,7 @@ private fun HomeScreen(
                         drawPath(wave, Color(0xFF2FA8FF).copy(alpha = .12f), style = Stroke(8.dp.toPx(), cap = StrokeCap.Round))
                         drawPath(wave, Color(0xFF3FA9E8).copy(alpha = .55f), style = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round))
                     }
-                    Box(Modifier.align(Alignment.TopCenter).padding(top = 15.dp).width(1.dp).height(92.dp).background(Color(0xFF3F7FB0).copy(alpha = .6f)))
+                    Box(Modifier.align(Alignment.TopCenter).padding(top = 15.dp).width(1.dp).height(66.dp).background(Color(0xFF3F7FB0).copy(alpha = .6f)))
                     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 13.dp, top = 13.dp)) {
                         Column(Modifier.weight(1f)) {
                             Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -937,17 +945,13 @@ private fun HomeScreen(
                             Spacer(Modifier.height(3.dp))
                             val bud = if (budget > 0) money(budget) else "Belirlenmedi"
                             Text(bud, fontSize = if (bud.length > 12) 18.sp else 21.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false)
-                            Spacer(Modifier.height(6.dp))
-                            Text(if (budget > 0) "Kalan: " + money(remaining) else "Hedef belirle", color = Color(0xFFD5E3F2), fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Spacer(Modifier.height(9.dp))
+                            Spacer(Modifier.height(12.dp))
                             Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(Color(0xFF223F5E))) {
                                 Box(Modifier.fillMaxWidth(1f - ratio).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFF00E7A4), Color(0xFF14C4FF)))))
                             }
-                            Spacer(Modifier.height(3.dp))
-                            Text(if (budget > 0) "%" + ((1f - ratio) * 100).toInt() + " kaldı" else "", color = Color(0xFF2EE59D), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.End))
                         }
                     }
-                    Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 11.dp, end = 11.dp, bottom = 13.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 11.dp, end = 11.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         AmountPill("↓", "Gelir", money(inc), Color(0xFF3DE29F), Modifier.weight(1.04f))
                         AmountPill("↑", "Gider", money(exp), Color(0xFFFF6F8E), Modifier.weight(1f))
                     }
@@ -983,9 +987,9 @@ private fun HomeScreen(
                         Text("Tümünü Gör", fontSize = 12.5.sp, color = Color(0xFFEAF4FF), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onSeeAll))
                         Text("  ›", fontSize = 15.sp, color = Color(0xFF3FC4FF), fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 4.dp).clickable(onClick = onSeeAll))
                     }
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(12.dp))
                     if (recent.isEmpty()) Text("Henüz işlem yok. Ortadaki + düğmesiyle ekleyebilirsin.", color = Muted, fontSize = 11.sp)
-                    else recent.forEach { t -> HomeTxnRow(t) { onEdit(t) } }
+                    else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { recent.forEach { t -> HomeTxnRow(t) { onEdit(t) } } }
                 }
             }
         }
@@ -997,7 +1001,7 @@ private fun HomeTxnRow(t: Txn, onClick: () -> Unit) {
     val fmt = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", TR) }
     val tint = if (t.isIncome) Color(0xFF19C98C) else catColor(t.category)
     Row(
-        Modifier.fillMaxWidth().height(63.dp).clip(RoundedCornerShape(18.dp))
+        Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(18.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF0A3559), Color(0xFF052847))))
             .border(1.dp, Color(0xFF235A86), RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
