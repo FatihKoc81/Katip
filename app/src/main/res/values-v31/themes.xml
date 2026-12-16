@@ -1,0 +1,6 @@
+<resources>
+<style name="Theme.Katip" parent="@android:style/Theme.Material.Light.NoActionBar">
+<item name="android:fontFamily">sans</item><item name="android:windowBackground">@color/katip_splash</item><item name="android:statusBarColor">#001024</item><item name="android:navigationBarColor">#04152B</item><item name="android:windowLightStatusBar">false</item>
+<item name="android:windowSplashScreenBackground">@color/katip_splash</item>
+</style>
+</resources>
