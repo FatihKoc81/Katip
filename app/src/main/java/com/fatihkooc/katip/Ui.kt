@@ -86,9 +86,9 @@ private val TR = Locale("tr", "TR")
 
 // Güncelleme bağlantıları (depo adı farklıysa yalnızca bunları değiştir)
 private const val REPO_URL = "https://github.com/FatihKoc81/Katip"
-private const val APK_URL = "$REPO_URL/releases/latest/download/Katip.apk"
-private const val RELEASES_URL = "$REPO_URL/releases/latest"
-private const val LATEST_RELEASE_API = "https://api.github.com/repos/FatihKoc81/Katip/releases/latest"
+private const val APK_URL = "$REPO_URL/releases"
+private const val RELEASES_URL = "$REPO_URL/releases"
+private const val LATEST_RELEASE_API = "https://api.github.com/repos/FatihKoc81/Katip/releases?per_page=100"
 
 private fun appVersion(c: Context): String = try {
     c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "?"
@@ -116,16 +116,16 @@ private fun checkLatestUpdate(): UpdateInfo? {
         var best: UpdateInfo? = null
         for (i in 0 until releases.length()) {
             val release = releases.optJSONObject(i) ?: continue
-            if (release.optBoolean("draft") || release.optBoolean("prerelease")) continue
+            if (release.optBoolean("draft") || !release.optBoolean("prerelease")) continue
             val tag = release.optString("tag_name")
-            if (!tag.matches(Regex("v[1-9][0-9]*"))) continue
-            val code = tag.removePrefix("v").toLongOrNull() ?: continue
+            if (!tag.matches(Regex("katip-test-v[1-9][0-9]*"))) continue
+            val code = tag.removePrefix("katip-test-v").toLongOrNull() ?: continue
             val assets = release.optJSONArray("assets") ?: continue
             for (j in 0 until assets.length()) {
                 val asset = assets.optJSONObject(j) ?: continue
                 val url = asset.optString("browser_download_url")
                 val size = asset.optLong("size")
-                if (asset.optString("name") != "Katip.apk" || !UpdatePolicy.assetUrl(tag,"Katip.apk",url)
+                if (asset.optString("name") != "Katip-Test.apk" || !UpdatePolicy.assetUrl(tag,"Katip-Test.apk",url)
                     || !UpdatePolicy.safeSize(size)) continue
                 if (code > (best?.versionCode ?: -1L)) best = UpdateInfo(code, tag, url, size,
                     asset.optString("digest").takeUnless { asset.isNull("digest") || it.isBlank() })
@@ -305,7 +305,7 @@ fun KatipApp(resumeTick: Int) {
                     return@launch
                 }
                 updateMessage = "İNDİRİLİYOR %0"
-                val file = UpdatePolicy.download(ctx, result.tag, "Katip.apk", result.apkUrl, result.size,
+                val file = UpdatePolicy.download(ctx, result.tag, "Katip-Test.apk", result.apkUrl, result.size,
                     result.digest, result.versionCode, null) { progress ->
                     updateMessage = "İNDİRİLİYOR %" + (progress * 100).toInt()
                 }

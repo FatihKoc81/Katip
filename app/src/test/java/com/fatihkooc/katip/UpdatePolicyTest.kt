@@ -7,7 +7,7 @@ import java.net.URL
 class UpdatePolicyTest {
     @Test fun onlyExpectedReleaseAsset() {
         val tag = "v123"
-        val asset = "Katip.apk"
+        val asset = "Katip-Test.apk"
         val expected = "https://github.com/FatihKoc81/Katip/releases/download/$tag/$asset"
         assertTrue(UpdatePolicy.assetUrl(tag, asset, expected))
         assertFalse(UpdatePolicy.assetUrl(tag, asset, expected.replace("github.com", "evil.example")))

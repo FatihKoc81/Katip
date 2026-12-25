@@ -1,0 +1,49 @@
+name: Kâtip unsigned permanent Test candidate
+on:
+  push:
+    branches: [ test/katip-android ]
+    paths: [ "app/**", ".github/workflows/katip-permanent-test-unsigned.yml" ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Build unsigned independent Test APK and run unit tests
+        env:
+          KATIP_CANDIDATE_VERSION_CODE: '182'
+        run: |
+          gradle --no-daemon testDebugUnitTest assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk Katip-Test-unsigned.apk
+      - name: Verify new Test identity; refuse signed CI APK
+        run: |
+          set -euo pipefail
+          B="$ANDROID_HOME/build-tools/35.0.0"
+          "$B/aapt" dump badging Katip-Test-unsigned.apk > badging.txt
+          grep -F "package: name='com.fatihkooc.katip.test' versionCode='182' versionName='1.5.6'" badging.txt
+          grep -F "application-label:'Kâtip Test'" badging.txt
+          if "$B/apksigner" verify Katip-Test-unsigned.apk; then echo "Unexpected CI signer"; exit 1; fi
+          sha256sum Katip-Test-unsigned.apk > sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Katip-Test-unsigned-candidate
+          path: |
+            Katip-Test-unsigned.apk
+            badging.txt
+            sha256.txt
+          if-no-files-found: error

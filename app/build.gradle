@@ -6,15 +6,8 @@ plugins {
 android {
     namespace 'com.fatihkooc.katip'
     compileSdk 35
-    defaultConfig { applicationId 'com.fatihkooc.katip'; minSdk 24; targetSdk 35; versionCode (System.getenv('KATIP_CANDIDATE_VERSION_CODE')?.toInteger() ?: System.getenv('GITHUB_RUN_NUMBER')?.toInteger() ?: 10); versionName '1.5.5' }
-    signingConfigs {
-        debug {
-            storeFile rootProject.file('katip.jks')
-            storePassword 'katip123'
-            keyAlias 'katip'
-            keyPassword 'katip123'
-        }
-    }
+    defaultConfig { applicationId 'com.fatihkooc.katip.test'; minSdk 24; targetSdk 35; versionCode (System.getenv('KATIP_CANDIDATE_VERSION_CODE')?.toInteger() ?: System.getenv('GITHUB_RUN_NUMBER')?.toInteger() ?: 182); versionName '1.5.6' }
+    // Test release is built unsigned in CI and signed outside public GitHub with the separately backed-up private key.
     buildFeatures { compose true }
     composeOptions { kotlinCompilerExtensionVersion '1.5.14' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
