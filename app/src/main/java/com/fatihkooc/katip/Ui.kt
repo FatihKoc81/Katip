@@ -39,8 +39,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.IconButton
-import android.app.DownloadManager
-import android.os.Environment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -101,55 +99,40 @@ private fun openLink(c: Context, url: String): Boolean = try {
     true
 } catch (e: Exception) { false }
 
-private data class UpdateInfo(val versionCode: Long, val apkUrl: String)
+private data class UpdateInfo(val versionCode: Long, val tag: String, val apkUrl: String, val size: Long, val digest: String?)
 
 private fun checkLatestUpdate(): UpdateInfo? {
-    // GitHub Actions releases may finish out of order. Never trust only
-    // /releases/latest: scan the release list and choose the highest build tag.
+    // Actions can finish out of order. Choose the highest numeric, non-draft APK release.
     val connection = (URL("https://api.github.com/repos/FatihKoc81/Katip/releases?per_page=100").openConnection() as HttpURLConnection).apply {
         connectTimeout = 15000
         readTimeout = 15000
-        requestMethod = "GET"
+        instanceFollowRedirects = false
         setRequestProperty("Accept", "application/vnd.github+json")
         setRequestProperty("User-Agent", "Katip-Android")
     }
     return try {
+        check(connection.responseCode == 200) { "Sürüm bilgisi alınamadı" }
         val releases = org.json.JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
-        var bestCode = -1L
-        var bestApk = ""
+        var best: UpdateInfo? = null
         for (i in 0 until releases.length()) {
             val release = releases.optJSONObject(i) ?: continue
-            if (release.optBoolean("draft", false) || release.optBoolean("prerelease", false)) continue
-            val code = release.optString("tag_name").removePrefix("v").toLongOrNull() ?: continue
+            if (release.optBoolean("draft") || release.optBoolean("prerelease")) continue
+            val tag = release.optString("tag_name")
+            if (!tag.matches(Regex("v[1-9][0-9]*"))) continue
+            val code = tag.removePrefix("v").toLongOrNull() ?: continue
             val assets = release.optJSONArray("assets") ?: continue
-            var apk = ""
             for (j in 0 until assets.length()) {
                 val asset = assets.optJSONObject(j) ?: continue
-                if (asset.optString("name") == "Katip.apk") {
-                    apk = asset.optString("browser_download_url")
-                    break
-                }
-            }
-            if (apk.isNotBlank() && code > bestCode) {
-                bestCode = code
-                bestApk = apk
+                val url = asset.optString("browser_download_url")
+                val size = asset.optLong("size")
+                if (asset.optString("name") != "Katip.apk" || !UpdatePolicy.assetUrl(tag,"Katip.apk",url)
+                    || !UpdatePolicy.safeSize(size)) continue
+                if (code > (best?.versionCode ?: -1L)) best = UpdateInfo(code, tag, url, size,
+                    asset.optString("digest").takeUnless { asset.isNull("digest") || it.isBlank() })
             }
         }
-        if (bestCode < 0L || bestApk.isBlank()) null else UpdateInfo(bestCode, bestApk)
-    } finally {
-        connection.disconnect()
-    }
-}
-
-private fun downloadUpdate(context: Context, url: String) {
-    val request = DownloadManager.Request(Uri.parse(url))
-        .setTitle("Kâtip güncellemesi")
-        .setDescription("Yeni sürüm indiriliyor. İndirme bitince bildirime dokunup kurulumu onayla.")
-        .setMimeType("application/vnd.android.package-archive")
-        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Katip-update.apk")
-    val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-    manager.enqueue(request)
+        best
+    } finally { connection.disconnect() }
 }
 
 private fun catColor(name: String): Color {
@@ -277,6 +260,64 @@ fun KatipApp(resumeTick: Int) {
     var updateMessage by remember { mutableStateOf("") }
     var newTxnIncome by remember { mutableStateOf(false) }
     val updateScope = rememberCoroutineScope()
+    var updateFile by remember { mutableStateOf<java.io.File?>(null) }
+    val installPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val file = updateFile
+        if (file != null && UpdatePolicy.hasInstallPermission(ctx)) {
+            try {
+                UpdatePolicy.install(ctx, file)
+                updateMessage = "Kurulum ekranı açıldı. Android'de Güncelle'ye dokun."
+            } catch (e: Exception) {
+                updateMessage = "Kurulum başlatılamadı: " + (e.message ?: "hata")
+            }
+        } else updateMessage = "Kurulum izni verilmedi. Yeniden denemek için güncelle'ye dokun."
+    }
+    fun installReady(file: java.io.File) {
+        if (UpdatePolicy.hasInstallPermission(ctx)) {
+            UpdatePolicy.install(ctx, file)
+            updateMessage = "Kurulum ekranı açıldı. Android'de Güncelle'ye dokun."
+        } else {
+            updateMessage = "Android'de bu kaynaktan yüklemeye izin ver ve geri dön."
+            installPermission.launch(UpdatePolicy.permissionIntent(ctx))
+        }
+    }
+    fun startAppUpdate() {
+        if (updateBusy) return
+        if (UpdatePolicy.installedFromPlay(ctx)) {
+            try { UpdatePolicy.openPlay(ctx) }
+            catch (e: Exception) { updateMessage = "Google Play açılamadı." }
+            return
+        }
+        updateBusy = true
+        updateMessage = "Güncelleme kontrol ediliyor…"
+        updateScope.launch {
+            try {
+                val cached = updateFile?.takeIf { it.exists() }
+                if (cached != null) {
+                    installReady(cached)
+                    return@launch
+                }
+                val result = withContext(Dispatchers.IO) { checkLatestUpdate() }
+                    ?: error("Yayınlanmış uyumlu APK bulunamadı")
+                val installed = UpdatePolicy.code(ctx.packageManager.getPackageInfo(ctx.packageName, 0))
+                if (result.versionCode <= installed) {
+                    updateMessage = "Kâtip güncel. Yeni sürüm bulunamadı."
+                    return@launch
+                }
+                updateMessage = "İNDİRİLİYOR %0"
+                val file = UpdatePolicy.download(ctx, result.tag, "Katip.apk", result.apkUrl, result.size,
+                    result.digest, result.versionCode, null) { progress ->
+                    updateMessage = "İNDİRİLİYOR %" + (progress * 100).toInt()
+                }
+                updateFile = file
+                installReady(file)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) {
+                updateMessage = "Güncelleme başlatılamadı: " + (e.message ?: "hata")
+            } finally { updateBusy = false }
+        }
+    }
+
     val tick = resumeTick + localTick
 
     DisposableEffect(Unit) {
@@ -349,32 +390,7 @@ fun KatipApp(resumeTick: Int) {
                         txns, budget, autoOk,
                         updateBusy = updateBusy,
                         updateMessage = updateMessage,
-                        onCheckUpdate = {
-                            if (!updateBusy) {
-                                updateBusy = true
-                                updateMessage = "Güncelleme kontrol ediliyor…"
-                                updateScope.launch {
-                                    val result = withContext(Dispatchers.IO) {
-                                        runCatching { checkLatestUpdate() }.getOrNull()
-                                    }
-                                    updateBusy = false
-                                    if (result == null) {
-                                        updateMessage = "Güncelleme kontrol edilemedi. İnternet bağlantını kontrol et."
-                                    } else {
-                                        val installed = try {
-                                            val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-                                            if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
-                                        } catch (_: Exception) { 0L }
-                                        if (result.versionCode > installed) {
-                                            downloadUpdate(ctx, result.apkUrl)
-                                            updateMessage = "Yeni sürüm bulundu ve indiriliyor. İndirme bildirimi geldiğinde dokunup kurulumu onayla."
-                                        } else {
-                                            updateMessage = "Kâtip güncel. Yeni sürüm bulunamadı."
-                                        }
-                                    }
-                                }
-                            }
-                        },
+                        onCheckUpdate = { startAppUpdate() },
                         onSettings = { tab = 3 },
                         onSeeAll = { tab = 1 },
                         onEdit = { editing = it; pendingToEdit = null; showDialog = true },
@@ -390,33 +406,7 @@ fun KatipApp(resumeTick: Int) {
                         store, budget, tick,
                         updateBusy = updateBusy,
                         updateMessage = updateMessage,
-                        onCheckUpdate = {
-                            if (!updateBusy) {
-                                updateBusy = true
-                                updateMessage = "Güncellemeler denetleniyor…"
-                                updateScope.launch {
-                                    val result = withContext(Dispatchers.IO) {
-                                        runCatching { checkLatestUpdate() }.getOrNull()
-                                    }
-                                    updateBusy = false
-                                    if (result == null) {
-                                        updateMessage = "Sürüm bilgisi alınamadı. İnternet bağlantını kontrol et."
-                                    } else {
-                                        val installed = try {
-                                            val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-                                            if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
-                                        } catch (_: Exception) { 0L }
-                                        if (result.versionCode > installed) {
-                                            runCatching { downloadUpdate(ctx, result.apkUrl) }
-                                                .onSuccess { updateMessage = "Yeni sürüm bulundu. APK indiriliyor; tamamlanınca bildirime dokunup kurulumu onayla." }
-                                                .onFailure { updateMessage = "İndirme başlatılamadı: " + (it.message ?: "hata") }
-                                        } else {
-                                            updateMessage = "Kâtip güncel. Yeni sürüm bulunamadı."
-                                        }
-                                    }
-                                }
-                            }
-                        },
+                        onCheckUpdate = { startAppUpdate() },
                         onBump = { localTick++ },
                         onBudget = { store.setBudget(it); budget = it }
                     )
@@ -851,12 +841,12 @@ private fun HomeScreen(
                             text = {
                                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
-                                        if (updateBusy) "Güncelleme denetleniyor…" else "Güncellemeyi denetle",
+                                        if (updateBusy) "Güncelleniyor…" else "Güncelle ve kur",
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp
                                     )
-                                    Text("KÂTİP'in son sürümünü kontrol et", color = Color(0xFF9FC8E9), fontSize = 10.sp)
+                                    Text("KÂTİP’in son sürümünü indir ve kur", color = Color(0xFF9FC8E9), fontSize = 10.sp)
                                 }
                             },
                             enabled = !updateBusy,
@@ -878,7 +868,7 @@ private fun HomeScreen(
                 }
             }
         }
-        if (updateMessage.isNotBlank()) item { Text(updateMessage, color = if (updateMessage.contains("güncel", true)) Green else Color(0xFFB9CDEB), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) }
+        if (updateMessage.isNotBlank()) item { Text(updateMessage, color = if (updateMessage.contains("güncel", true)) Green else Color(0xFFB9CDEB), fontSize = 11.sp, maxLines = 3, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) }
         item {
             Card(
                 modifier = Modifier.padding(top = 4.dp).fillMaxWidth().height(100.dp).neonGlow(26.dp, Color(0xFF3D7BFF)),
@@ -1266,7 +1256,7 @@ private fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(15.dp)
                     ) {
-                        Text(if (updateBusy) "Denetleniyor…" else "GÜNCELLEMEYİ DENETLE", fontWeight = FontWeight.Bold)
+                        Text(if (updateBusy) "Güncelleniyor…" else "GÜNCELLE VE KUR", fontWeight = FontWeight.Bold)
                     }
                     if (updateMessage.isNotBlank()) {
                         Text(updateMessage, color = if (updateMessage.contains("güncel", true)) Green else Muted, fontSize = 12.sp)
