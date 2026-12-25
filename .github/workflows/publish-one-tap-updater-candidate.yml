@@ -1,0 +1,49 @@
+name: Publish verified updater candidate only
+on:
+  push:
+    branches: ["candidate/one-tap-update-20261225"]
+    paths: [".github/workflows/publish-one-tap-updater-candidate.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: updater-candidate-katip-updater-candidate-v181
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51797943749
+          name: Katip-verified-signed-candidate
+          path: candidate
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Recheck APK against exact previous signing identity and verified build
+        run: |
+          set -euo pipefail
+          cd candidate
+          echo '0f60ea7df00223041432f7f680de64da59942b28feed5d9ce1d9c8d0a7713355  Katip-candidate-181.apk' | sha256sum -c
+          B="$ANDROID_HOME/build-tools/35.0.0"
+          "$B/aapt" dump badging "Katip-candidate-181.apk" > package-check.txt
+          grep -F "package: name='com.fatihkooc.katip' versionCode='181' versionName='1.5.5'" package-check.txt
+          "$B/apksigner" verify --print-certs "Katip-candidate-181.apk" > cert-check.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: adf56865000b5057d324c162f97f90c2a7b0ae5cd1c397d3f6b946e981f31f8a' cert-check.txt
+          cp "Katip-candidate-181.apk" "Katip.apk"
+      - name: Publish isolated prerelease without changing current update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG='katip-updater-candidate-v181'
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "Candidate already exists; refusing overwrite"; exit 1; fi
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then echo "Candidate tag already exists; refusing reuse"; exit 1; fi
+          gh release create "$TAG" "candidate/Katip.apk" --target '2677f1598e310ebf9ea562d36eeb888ef3ca23ff' --prerelease --latest=false --title 'Katip updater test 1.5.5' --notes 'Test adayı: tek dokunuş güncelleme, mevcut imza ve paket korunur. Android kurulum onayı gereklidir. Normal sürüm ve mevcut güncelleme kanalı değiştirilmedi. SHA-256: 0f60ea7df00223041432f7f680de64da59942b28feed5d9ce1d9c8d0a7713355'
+          gh release view "$TAG" --json tagName,isPrerelease,isDraft,assets,url
