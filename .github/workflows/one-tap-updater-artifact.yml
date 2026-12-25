@@ -1,0 +1,49 @@
+name: Signed one-tap updater candidate (artifact only)
+on:
+  push:
+    branches: ["candidate/one-tap-update-20261225"]
+    paths: [".github/workflows/one-tap-updater-artifact.yml"]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Build candidate using existing signing identity
+        env:
+          KATIP_CANDIDATE_VERSION_CODE: '181'
+        run: |
+          gradle --no-daemon testDebugUnitTest assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk Katip-candidate-181.apk
+      - name: Verify exact published signing identity and monotonic package version
+        run: |
+          set -euo pipefail
+          B="$ANDROID_HOME/build-tools/35.0.0"
+          "$B/aapt" dump badging "Katip-candidate-181.apk" | head -1 > badging.txt
+          grep -F "package: name='com.fatihkooc.katip' versionCode='181' versionName='1.5.5'" badging.txt
+          "$B/apksigner" verify --print-certs "Katip-candidate-181.apk" > signing.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: adf56865000b5057d324c162f97f90c2a7b0ae5cd1c397d3f6b946e981f31f8a' signing.txt
+          sha256sum "Katip-candidate-181.apk" > sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Katip-verified-signed-candidate
+          path: |
+            Katip-candidate-181.apk
+            badging.txt
+            signing.txt
+            sha256.txt
+          retention-days: 3
