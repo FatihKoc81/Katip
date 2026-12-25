@@ -13,6 +13,7 @@ Android uygulaması → banka bildirimi/SMS alıcıları → işlem ayrıştırm
 - `Data.kt`: veri modeli ve/veya veri işlemleri (dosya adı ve proje bağlamı; ayrıntılı sembol taraması gerekli).
 - `Parser.kt`: bildirim/SMS işlem metni ayrıştırma.
 - `Receivers.kt`: Android bildirim/SMS olaylarını alan receiver bileşenleri.
+- `app/src/main/java/com/fatihkooc/katip/UpdatePolicy.kt`: yalnız Kâtip'in doğrulanmış APK varlığını HTTPS üzerinden indirir; kurulu paket, sürüm kodu, imza ve varsa SHA-256 karşılaştırılır. `Ui.kt` ana ekran ve Profil güncelleme düğmelerinden tek dokunuşta aynı akışı çalıştırır; Android kurulum teyidi zorunludur. Google Play kurulumu Play'e yönlendirilir. `AndroidManifest.xml` kurulum izni ve özel cache `FileProvider` tanımlar.
 - `README.md`: özellikler, yerel veri yaklaşımı ve derleme talimatı.
 - `GEMINI.md`: Gemini için proje yönergeleri.
 - `.gradle.properties`: Gradle yapılandırma ayarları.
